@@ -39,6 +39,25 @@ async fn test_home_page() {
 }
 
 #[tokio::test]
+async fn test_not_found_content_length_matches_minified_body() {
+    let response = app("http://localhost", "http://localhost")
+        .oneshot(Request::builder().uri("/nope").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+
+    let content_length = response
+        .headers()
+        .get(axum::http::header::CONTENT_LENGTH)
+        .map(|v| v.to_str().unwrap().parse::<usize>().unwrap());
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    if let Some(len) = content_length {
+        assert_eq!(len, body.len());
+    }
+}
+
+#[tokio::test]
 async fn test_search_redirect() {
     let response = app("http://localhost", "http://localhost")
         .oneshot(

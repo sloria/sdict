@@ -239,7 +239,9 @@ async fn minify_response(response: Response) -> Response {
     if !is_html {
         return response;
     }
-    let (parts, body) = response.into_parts();
+    let (mut parts, body) = response.into_parts();
+    // Let hyper recompute the content-length
+    parts.headers.remove(header::CONTENT_LENGTH);
     let Ok(collected) = body.collect().await else {
         return Response::from_parts(parts, Body::empty());
     };
